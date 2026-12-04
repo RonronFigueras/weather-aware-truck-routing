@@ -2,6 +2,17 @@
 export interface TripAnalysisRequest {
     origin: string;
     destination: string;
+
+    origin_coordinates?: {
+        latitude: number;
+        longitude: number;
+    };
+
+    destination_coordinates?: {
+        latitude: number;
+        longitude: number;
+    };
+
     departure_time: string;
     load_weight: number;
     interval_miles: 10 | 25 | 50;

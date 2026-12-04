@@ -104,3 +104,65 @@ def geocode_address(address: str) -> dict[str, Any]:
     normalized_address = " ".join(address.split())
 
     return _search_location(normalized_address)
+
+
+@lru_cache(maxsize=256)
+def reverse_geocode_coordinates(
+    latitude: float,
+    longitude: float,
+) -> dict[str, Any]:
+    """Convert selected map coordinates into a readable address."""
+
+    if not (
+        -90 <= latitude <= 90
+        and -180 <= longitude <= 180
+    ):
+        raise ValueError("Invalid map coordinates.")
+
+    _respect_rate_limit()
+
+    try:
+        response = httpx.get(
+            "https://nominatim.openstreetmap.org/reverse",
+            params={
+                "lat": latitude,
+                "lon": longitude,
+                "format": "jsonv2",
+                "addressdetails": 1,
+                "zoom": 18,
+            },
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept-Language": "en",
+            },
+            timeout=10.0,
+        )
+
+        response.raise_for_status()
+        result = response.json()
+
+    except httpx.TimeoutException as exc:
+        raise GeocodingError(
+            "Reverse geocoding service timed out."
+        ) from exc
+
+    except httpx.HTTPStatusError as exc:
+        raise GeocodingError(
+            f"Reverse geocoding returned HTTP {exc.response.status_code}."
+        ) from exc
+
+    except httpx.RequestError as exc:
+        raise GeocodingError(
+            "Unable to connect to reverse geocoding service."
+        ) from exc
+
+    if not result.get("display_name"):
+        raise LocationNotFoundError(
+            "No address found at the selected map location."
+        )
+
+    return {
+        "latitude": latitude,
+        "longitude": longitude,
+        "display_name": result["display_name"],
+    }

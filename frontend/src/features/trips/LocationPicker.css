@@ -1,0 +1,129 @@
+.location-picker-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 20px;
+}
+
+.location-picker-modal {
+    background: white;
+    width: 100%;
+    max-width: 850px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+}
+
+.location-picker-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.location-picker-header h2 {
+    margin: 0;
+    color: #173b42;
+}
+
+.location-picker-modal .leaflet-container {
+    border-radius: 10px;
+    cursor: crosshair;
+    margin: 16px 0;
+}
+
+.location-picker-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.location-picker-modal button {
+    padding: 10px 18px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    background: white;
+    color: #173b42;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.location-picker-actions button:last-child {
+    background: #075b63;
+    color: white;
+    border-color: #075b63;
+}
+
+.location-picker-modal button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.location-picker-error {
+    color: #dc2626;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+    .location-picker-overlay {
+        padding: 10px;
+    }
+
+    .location-picker-modal {
+        padding: 16px;
+    }
+
+    .location-picker-modal .leaflet-container {
+        max-height: 45vh;
+    }
+}
+
+.location-input-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.location-input-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+}
+
+.select-map-button {
+    background: #eef7f7;
+    color: #075b63;
+    border: 1px solid #b8d8da;
+    border-radius: 7px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.select-map-button:hover {
+    background: #dceeee;
+}
+
+.selected-location-info {
+    display: block;
+    color: #15803d;
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+@media (max-width: 600px) {
+    .location-input-row {
+        flex-direction: column;
+    }
+}

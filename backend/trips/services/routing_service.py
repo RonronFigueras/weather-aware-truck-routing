@@ -1,6 +1,6 @@
 
 import os
-
+import math
 import httpx
 
 
@@ -9,6 +9,54 @@ ROUTING_URL = "https://api.simplerouting.io/osrm/route/v1/hgv"
 
 class RoutingError(Exception):
     """Raised when the routing service fails."""
+
+
+def is_valid_route(route: dict) -> bool:
+    """Check whether the routing provider returned usable route data."""
+
+    try:
+        distance = float(route.get("distance", 0))
+        duration = float(route.get("duration", 0))
+
+        geometry = route.get("geometry") or {}
+        coordinates = geometry.get("coordinates", [])
+
+        if not math.isfinite(distance) or distance <= 0:
+            return False
+
+        if not math.isfinite(duration) or duration <= 0:
+            return False
+
+        if geometry.get("type") != "LineString":
+            return False
+
+        if not isinstance(coordinates, list) or len(coordinates) < 2:
+            return False
+
+        points = []
+
+        for coordinate in coordinates:
+            if not isinstance(coordinate, (list, tuple)) or len(coordinate) < 2:
+                return False
+
+            longitude = float(coordinate[0])
+            latitude = float(coordinate[1])
+
+            if not math.isfinite(longitude) or not math.isfinite(latitude):
+                return False
+
+            if not (-180 <= longitude <= 180):
+                return False
+
+            if not (-90 <= latitude <= 90):
+                return False
+
+            points.append((longitude, latitude))
+
+        return any(point != points[0] for point in points[1:])
+
+    except (TypeError, ValueError):
+        return False
 
 
 def get_truck_routes(
@@ -93,4 +141,16 @@ def get_truck_routes(
     if not routes:
         raise RoutingError("No truck routes were returned.")
 
-    return routes
+    valid_routes = [
+        route for route in routes
+        if is_valid_route(route)
+    ]
+
+    if not valid_routes:
+        raise RoutingError(
+            "No valid truck routes were returned. "
+            "Please check your selected locations or "
+            "HGV routing coverage."
+        )
+
+    return valid_routes

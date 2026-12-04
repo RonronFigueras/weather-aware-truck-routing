@@ -1,3 +1,6 @@
+import LocationPicker from "./LocationPicker";
+import type { SelectedLocation } from "../../api/geocoding";
+
 import RouteResults from "./RouteResults";
 import TripMap from "./TripMap";
 import { useState } from "react";
@@ -19,6 +22,14 @@ function getDefaultDepartureTime() {
 function TripSearch() {
     const [origin, setOrigin] = useState("");
     const [destination, setDestination] = useState("");
+    const [originLocation, setOriginLocation] =
+        useState<SelectedLocation | null>(null);
+
+    const [destinationLocation, setDestinationLocation] =
+        useState<SelectedLocation | null>(null);
+
+    const [activePicker, setActivePicker] =
+        useState<"origin" | "destination" | null>(null);
 
     const [departureTime, setDepartureTime] = useState(
         getDefaultDepartureTime
@@ -37,10 +48,39 @@ function TripSearch() {
         mutation.mutate({
             origin: origin.trim(),
             destination: destination.trim(),
+
+            origin_coordinates: originLocation
+                ? {
+                    latitude: originLocation.latitude,
+                    longitude: originLocation.longitude,
+                }
+                : undefined,
+
+            destination_coordinates: destinationLocation
+                ? {
+                    latitude: destinationLocation.latitude,
+                    longitude: destinationLocation.longitude,
+                }
+                : undefined,
+
             departure_time: new Date(departureTime).toISOString(),
             load_weight: Number(loadWeight),
             interval_miles: Number(intervalMiles) as 10 | 25 | 50,
         });
+    }
+
+    function handleLocationSelect(location: SelectedLocation) {
+        if (activePicker === "origin") {
+            setOrigin(location.display_name);
+            setOriginLocation(location);
+        }
+
+        if (activePicker === "destination") {
+            setDestination(location.display_name);
+            setDestinationLocation(location);
+        }
+
+        setActivePicker(null);
     }
 
     const errorMessage = isAxiosError(mutation.error)
@@ -54,6 +94,17 @@ function TripSearch() {
 
     return (
         <section style={{ width: "min(100%, 900px)" }}>
+            {activePicker && (
+                <LocationPicker
+                    title={
+                        activePicker === "origin"
+                            ? "Select Origin"
+                            : "Select Destination"
+                    }
+                    onSelect={handleLocationSelect}
+                    onClose={() => setActivePicker(null)}
+                />
+            )}
             <form
                 onSubmit={handleSubmit}
                 style={{
@@ -67,33 +118,81 @@ function TripSearch() {
             >
                 <h2>Plan Your Truck Journey</h2>
 
+
                 <div>
                     <label htmlFor="origin">Origin</label>
-                    <input
-                        id="origin"
-                        type="text"
-                        value={origin}
-                        onChange={(e) => setOrigin(e.target.value)}
-                        placeholder="Enter starting location"
-                        required
-                        maxLength={500}
-                        style={{ width: "100%", padding: "12px" }}
-                    />
+
+                    <div className="location-input-row">
+                        <input
+                            id="origin"
+                            type="text"
+                            value={origin}
+                            onChange={(e) => {
+                                setOrigin(e.target.value);
+                                setOriginLocation(null);
+                            }}
+                            placeholder="Enter starting location"
+                            required
+                            maxLength={500}
+                        />
+
+                        <button
+                            type="button"
+                            className="select-map-button"
+                            onClick={() => setActivePicker("origin")}
+                        >
+                            📍 Select on Map
+                        </button>
+                    </div>
+
+                    {originLocation && (
+                        <small className="selected-location-info">
+                            ✓ Map location selected
+                            {" — "}
+                            {originLocation.latitude.toFixed(5)},
+                            {" "}
+                            {originLocation.longitude.toFixed(5)}
+                        </small>
+                    )}
                 </div>
 
                 <div>
                     <label htmlFor="destination">Destination</label>
-                    <input
-                        id="destination"
-                        type="text"
-                        value={destination}
-                        onChange={(e) => setDestination(e.target.value)}
-                        placeholder="Enter destination"
-                        required
-                        maxLength={500}
-                        style={{ width: "100%", padding: "12px" }}
-                    />
+
+                    <div className="location-input-row">
+                        <input
+                            id="destination"
+                            type="text"
+                            value={destination}
+                            onChange={(e) => {
+                                setDestination(e.target.value);
+                                setDestinationLocation(null);
+                            }}
+                            placeholder="Enter destination"
+                            required
+                            maxLength={500}
+                        />
+
+                        <button
+                            type="button"
+                            className="select-map-button"
+                            onClick={() => setActivePicker("destination")}
+                        >
+                            📍 Select on Map
+                        </button>
+                    </div>
+
+                    {destinationLocation && (
+                        <small className="selected-location-info">
+                            ✓ Map location selected
+                            {" — "}
+                            {destinationLocation.latitude.toFixed(5)},
+                            {" "}
+                            {destinationLocation.longitude.toFixed(5)}
+                        </small>
+                    )}
                 </div>
+
 
                 <div>
                     <label htmlFor="departure">

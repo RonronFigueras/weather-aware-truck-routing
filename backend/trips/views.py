@@ -1,4 +1,8 @@
-from .serializers import TripAnalysisRequestSerializer
+from .serializers import (
+    TripAnalysisRequestSerializer,
+    RouteRequestSerializer,
+    ReverseGeocodeSerializer,
+)
 from .services.trip_analysis_service import analyze_trip
 from .services.weather_service import WeatherError
 
@@ -10,6 +14,7 @@ from .serializers import RouteRequestSerializer
 
 from .services.geocoding_service import (
     geocode_address,
+    reverse_geocode_coordinates,
     GeocodingError,
     LocationNotFoundError,
 )
@@ -99,6 +104,8 @@ def analyze_trip_view(request):
             departure_time=data["departure_time"],
             load_weight=data["load_weight"],
             interval_miles=data["interval_miles"],
+            origin_coordinates=data.get("origin_coordinates"),
+            destination_coordinates=data.get("destination_coordinates"),
         )
 
     except LocationNotFoundError as exc:
@@ -121,6 +128,47 @@ def analyze_trip_view(request):
         return Response(
             {"error": "Unable to analyze route data."},
             status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+    return Response(
+        result,
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["POST"])
+def reverse_geocode_view(request):
+
+    serializer = ReverseGeocodeSerializer(
+        data=request.data
+    )
+
+    serializer.is_valid(raise_exception=True)
+
+    data = serializer.validated_data
+
+    try:
+        result = reverse_geocode_coordinates(
+            latitude=data["latitude"],
+            longitude=data["longitude"],
+        )
+
+    except LocationNotFoundError as exc:
+        return Response(
+            {"error": str(exc)},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    except GeocodingError as exc:
+        return Response(
+            {"error": str(exc)},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+    except ValueError as exc:
+        return Response(
+            {"error": str(exc)},
+            status=status.HTTP_400_BAD_REQUEST,
         )
 
     return Response(

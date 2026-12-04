@@ -18,6 +18,8 @@ def analyze_trip(
     departure_time: datetime,
     load_weight,
     interval_miles=25,
+    origin_coordinates=None,
+    destination_coordinates=None,
 ):
     """Execute the complete weather-aware trip analysis."""
 
@@ -35,9 +37,24 @@ def analyze_trip(
 
     departure_time = departure_time.astimezone(timezone.utc)
 
-    # Step 1: Geocode addresses.
-    origin = geocode_address(origin_address)
-    destination = geocode_address(destination_address)
+    # Step 1: Resolve origin and destination.
+    origin = (
+        {
+            **origin_coordinates,
+            "display_name": origin_address,
+        }
+        if origin_coordinates is not None
+        else geocode_address(origin_address)
+    )
+
+    destination = (
+        {
+            **destination_coordinates,
+            "display_name": destination_address,
+        }
+        if destination_coordinates is not None
+        else geocode_address(destination_address)
+    )
 
     # Step 2: Generate route alternatives.
     routes = get_truck_routes(origin, destination)
@@ -59,7 +76,6 @@ def analyze_trip(
             route,
             departure_time,
         )
-
         start = len(all_checkpoints)
 
         all_checkpoints.extend(checkpoints)

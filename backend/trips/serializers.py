@@ -17,6 +17,18 @@ class RouteRequestSerializer(serializers.Serializer):
     )
 
 
+class MapCoordinatesSerializer(serializers.Serializer):
+    latitude = serializers.FloatField(
+        min_value=-90,
+        max_value=90,
+    )
+
+    longitude = serializers.FloatField(
+        min_value=-180,
+        max_value=180,
+    )
+
+
 class TripAnalysisRequestSerializer(RouteRequestSerializer):
 
     departure_time = serializers.CharField()
@@ -28,6 +40,16 @@ class TripAnalysisRequestSerializer(RouteRequestSerializer):
     interval_miles = serializers.ChoiceField(
         choices=[10, 25, 50],
         default=25,
+    )
+
+    origin_coordinates = MapCoordinatesSerializer(
+        required=False,
+        allow_null=True,
+    )
+
+    destination_coordinates = MapCoordinatesSerializer(
+        required=False,
+        allow_null=True,
     )
 
     def validate_departure_time(self, value):
@@ -52,3 +74,16 @@ class TripAnalysisRequestSerializer(RouteRequestSerializer):
             )
 
         return value
+
+
+class ReverseGeocodeSerializer(serializers.Serializer):
+
+    latitude = serializers.FloatField(
+        min_value=-90,
+        max_value=90,
+    )
+
+    longitude = serializers.FloatField(
+        min_value=-180,
+        max_value=180,
+    )
